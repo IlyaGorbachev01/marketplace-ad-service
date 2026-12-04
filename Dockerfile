@@ -15,12 +15,20 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv
 
 WORKDIR /app
 
+RUN addgroup --system --gid 1000 appuser && \
+    adduser --system --uid 1000 --home /home/appuser --ingroup appuser appuser && \
+    chown -R appuser:appuser /app
+
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
 
 RUN uv sync --frozen --no-dev
+
+RUN chown -R appuser:appuser /app /opt/venv
+
+USER appuser
 
 EXPOSE 8000
 

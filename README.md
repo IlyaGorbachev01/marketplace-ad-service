@@ -20,7 +20,7 @@ uv sync
 docker compose up -d
 
 # Переменные окружения
-cp .env .env.local  # или отредактировать .env
+cp .env.example .env  # или отредактировать .env
 
 # Миграции
 make migrate
@@ -38,7 +38,11 @@ make outbox-relay
 
 | Переменная                  | По умолчанию                                                   | Описание                        |
 |-----------------------------|----------------------------------------------------------------|---------------------------------|
-| `DATABASE_URL`              | `postgresql+asyncpg://postgres:postgres@localhost:5434/ads_db` | Строка подключения к PostgreSQL |
+| `POSTGRES_HOST`             | `localhost`                                                    | Хост PostgreSQL                 |
+| `POSTGRES_PORT`             | `5434`                                                         | Порт PostgreSQL                 |
+| `POSTGRES_DATABASE_NAME`    | `ads_db`                                                       | Имя БД                          |
+| `POSTGRES_USERNAME`         | `postgres`                                                     | Пользователь PostgreSQL         |
+| `POSTGRES_PASSWORD`         | `postgres`                                                     | Пароль PostgreSQL               |
 | `JWT_SECRET`                | `change-me`                                                    | Секрет для подписи JWT          |
 | `JWT_ALGORITHM`             | `HS256`                                                        | Алгоритм подписи                |
 | `KAFKA_BOOTSTRAP_SERVERS`   | `localhost:9092`                                               | Kafka-брокеры                   |
