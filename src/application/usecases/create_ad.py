@@ -1,3 +1,4 @@
+from src.application.events import ad_event_payload
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import CreateAdPort
 from src.domain.entities import Ad
@@ -25,6 +26,6 @@ class CreateAd(CreateAdPort):
                 category=category,
                 city=city,
             )
-            await self._uow.outbox.add("ad.created", {"ad_id": ad.id})
+            await self._uow.outbox.add("ad.created", ad_event_payload(ad))
             await self._uow.commit()
         return ad

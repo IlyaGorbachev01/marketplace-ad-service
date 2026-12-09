@@ -8,4 +8,5 @@ class MessageBroker(ABC):
         self,
         payload: dict[str, Any],
         headers: dict[str, str],
+        key: str | None = None,
     ) -> None: ...

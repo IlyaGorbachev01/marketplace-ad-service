@@ -48,6 +48,7 @@ class OutboxRelay:
                                 "payload": message.payload,
                             },
                             {TRACE_HEADER: trace_id},
+                            key=_message_key(message.payload),
                         )
                     except Exception:
                         logger.exception(
@@ -60,3 +61,8 @@ class OutboxRelay:
             await uow.outbox.mark_published([m.id for m in messages])
             await uow.commit()
             return len(messages)
+
+
+def _message_key(payload: dict) -> str | None:
+    ad_id = payload.get("ad_id")
+    return str(ad_id) if isinstance(ad_id, int) else None

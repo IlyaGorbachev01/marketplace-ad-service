@@ -1,6 +1,7 @@
 import pytest
 
 from src.application.usecases.create_ad import CreateAd
+from src.domain.entities import AdStatus
 from tests.conftest import FakeUnitOfWork
 
 
@@ -19,10 +20,19 @@ async def test_create_ad_persists_and_writes_outbox(fake_uow: FakeUnitOfWork) ->
 
     assert ad.id == 1
     assert ad.user_id == 1
-    assert ad.status.value == "active"
+    assert ad.status == AdStatus.PENDING
+    assert ad.content_version == 1
+    assert ad.reason is None
+    assert ad.moderated_at is None
+    assert len(ad.content_hash) == 64
     assert fake_uow.committed
 
     assert len(fake_uow.outbox.messages) == 1
     message = fake_uow.outbox.messages[0]
     assert message.event_type == "ad.created"
-    assert message.payload == {"ad_id": 1}
+    assert message.payload["ad_id"] == 1
+    assert message.payload["user_id"] == 1
+    assert message.payload["content_version"] == 1
+    assert message.payload["content_hash"] == ad.content_hash
+    assert message.payload["status"] == "pending"
+    assert message.payload["event_id"]

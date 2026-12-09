@@ -14,6 +14,7 @@ class RaisingBroker(MessageBroker):
         self,
         payload: dict[str, Any],
         headers: dict[str, str],
+        key: str | None = None,
     ) -> None:
         raise RuntimeError("kafka unavailable")
 
@@ -33,6 +34,7 @@ async def test_relay_sends_and_marks_published(
         {"event": "ad.created", "payload": {"ad_id": 1}},
         {"event": "ad.updated", "payload": {"ad_id": 1}},
     ]
+    assert fake_broker.keys == ["1", "1"]
     assert len(fake_broker.headers) == 2
     assert fake_uow.committed
     assert fake_uow.outbox.messages == []

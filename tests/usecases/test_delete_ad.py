@@ -30,7 +30,8 @@ async def test_delete_ad_by_author(fake_uow: FakeUnitOfWork) -> None:
         m for m in fake_uow.outbox.messages if m.event_type == "ad.deleted"
     ]
     assert len(delete_events) == 1
-    assert delete_events[0].payload == {"ad_id": created.id}
+    assert delete_events[0].payload["ad_id"] == created.id
+    assert delete_events[0].payload["status"] == "archived"
 
 
 @pytest.mark.asyncio
@@ -84,5 +85,5 @@ async def test_delete_ad_by_other_user_forbidden(fake_uow: FakeUnitOfWork) -> No
 
     still_active = await fake_uow.ads.get_by_id(created.id)
     assert still_active is not None
-    assert still_active.status == AdStatus.ACTIVE
+    assert still_active.status == AdStatus.PENDING
     assert all(m.event_type != "ad.deleted" for m in fake_uow.outbox.messages)

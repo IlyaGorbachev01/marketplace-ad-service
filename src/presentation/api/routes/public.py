@@ -1,13 +1,14 @@
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from src.application.exceptions import AdNotFoundError, ForbiddenError
+from src.domain.entities import AdStatus
 from src.presentation.api.dependencies import (
     CreateAdDep,
     CurrentUserIdDep,
     DeleteAdDep,
     GetAdDep,
-    IncrementAdViewsDep,
     ListAdsDep,
+    OptionalUserIdDep,
     UpdateAdDep,
 )
 from src.presentation.api.schemas import (
@@ -20,6 +21,9 @@ from src.presentation.api.schemas import (
 
 router = APIRouter(prefix="/ads", tags=["ads"])
 
+PUBLIC_STATUSES = (AdStatus.ACTIVE,)
+MY_STATUSES = (AdStatus.PENDING, AdStatus.ACTIVE, AdStatus.BLOCKED)
+
 
 @router.get("")
 async def list_ads(
@@ -31,6 +35,7 @@ async def list_ads(
         user_id=None,
         limit=limit,
         offset=offset,
+        statuses=PUBLIC_STATUSES,
     )
     return AdListResponse(
         items=[AdResponse.from_view(v) for v in views],
@@ -51,6 +56,7 @@ async def list_my_ads(
         user_id=current_user_id,
         limit=limit,
         offset=offset,
+        statuses=MY_STATUSES,
     )
     return MyAdsResponse(
         items=[AdResponse.from_view(v) for v in views],
@@ -62,11 +68,10 @@ async def list_my_ads(
 async def get_ad(
     ad_id: int,
     usecase: GetAdDep,
-    increment_views: IncrementAdViewsDep,
+    viewer_id: OptionalUserIdDep,
 ) -> AdResponse:
     try:
-        await increment_views.execute(ad_id)
-        view = await usecase.execute(ad_id)
+        view = await usecase.execute(ad_id, viewer_id)
     except AdNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

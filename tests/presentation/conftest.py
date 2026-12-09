@@ -25,7 +25,6 @@ _test_settings = Settings(
     postgres_password="fake",
     postgres_port=5433,
     postgres_username="fake",
-
     jwt_secret=JWT_SECRET,
     jwt_algorithm=JWT_ALGORITHM,
     kafka_bootstrap_servers="localhost:9092",

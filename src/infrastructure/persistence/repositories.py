@@ -1,9 +1,10 @@
-from typing import List
+from typing import List, Sequence
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.ports.repositories import AdRepository
+from src.domain.content import compute_content_hash
 from src.domain.entities import Ad, AdStatus
 from src.infrastructure.persistence.models import AdModel
 
@@ -28,34 +29,51 @@ class SQLAlchemyAdRepository(AdRepository):
             price=price,
             category=category,
             city=city,
-            status=AdStatus.ACTIVE.value,
+            status=AdStatus.PENDING.value,
             views=0,
+            content_version=1,
+            content_hash=compute_content_hash(
+                title=title,
+                description=description,
+                price=price,
+                category=category,
+                city=city,
+            ),
+            reason=None,
+            moderated_at=None,
         )
         self._session.add(model)
         await self._session.flush()
         await self._session.refresh(model)
         return _to_entity(model)
 
-    async def get_by_id(
-        self,
-        ad_id: int,
-    ) -> Ad | None:
+    async def get_by_id(self, ad_id: int) -> Ad | None:
         model = await self._session.get(AdModel, ad_id)
-        if model is None:
-            return None
-        return _to_entity(model)
+        return _to_entity(model) if model is not None else None
+
+    async def get_by_id_for_update(self, ad_id: int) -> Ad | None:
+        model = (
+            await self._session.execute(
+                select(AdModel).where(AdModel.id == ad_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        return _to_entity(model) if model is not None else None
 
     async def list(
         self,
         user_id: int | None,
+        statuses: Sequence[AdStatus],
         limit: int,
         offset: int,
     ) -> tuple[List[Ad], int]:
-        query = select(AdModel).where(AdModel.status == AdStatus.ACTIVE.value)
+        if not statuses:
+            return [], 0
+        status_values = [status.value for status in statuses]
+        query = select(AdModel).where(AdModel.status.in_(status_values))
         count_query = (
             select(func.count())
             .select_from(AdModel)
-            .where(AdModel.status == AdStatus.ACTIVE.value)
+            .where(AdModel.status.in_(status_values))
         )
 
         if user_id is not None:
@@ -70,10 +88,25 @@ class SQLAlchemyAdRepository(AdRepository):
         total = count_result.scalar_one()
         return [_to_entity(m) for m in models], total
 
-    async def save(
-        self,
-        ad: Ad,
-    ) -> None:
+    async def list_non_archived_by_user_for_update(self, user_id: int) -> List[Ad]:
+        models = (
+            (
+                await self._session.execute(
+                    select(AdModel)
+                    .where(
+                        AdModel.user_id == user_id,
+                        AdModel.status != AdStatus.ARCHIVED.value,
+                    )
+                    .order_by(AdModel.id)
+                    .with_for_update()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [_to_entity(m) for m in models]
+
+    async def save(self, ad: Ad) -> None:
         await self._session.execute(
             update(AdModel)
             .where(AdModel.id == ad.id)
@@ -85,6 +118,10 @@ class SQLAlchemyAdRepository(AdRepository):
                 city=ad.city,
                 status=ad.status.value,
                 views=ad.views,
+                content_version=ad.content_version,
+                content_hash=ad.content_hash,
+                reason=ad.reason,
+                moderated_at=ad.moderated_at,
                 updated_at=ad.updated_at,
             )
         )
@@ -101,6 +138,10 @@ def _to_entity(model: AdModel) -> Ad:
         city=model.city,
         status=AdStatus(model.status),
         views=model.views,
+        content_version=model.content_version,
+        content_hash=model.content_hash,
+        reason=model.reason,
+        moderated_at=model.moderated_at,
         created_at=model.created_at,
         updated_at=model.updated_at,
     )

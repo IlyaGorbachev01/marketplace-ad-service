@@ -10,8 +10,8 @@ class IncrementAdViews(IncrementAdViewsPort):
 
     async def execute(self, ad_id: int) -> Ad:
         async with self._uow:
-            ad = await self._uow.ads.get_by_id(ad_id)
-            if ad is None or ad.status == AdStatus.ARCHIVED:
+            ad = await self._uow.ads.get_by_id_for_update(ad_id)
+            if ad is None or ad.status != AdStatus.ACTIVE:
                 raise AdNotFoundError
             ad.increment_views()
             await self._uow.ads.save(ad)

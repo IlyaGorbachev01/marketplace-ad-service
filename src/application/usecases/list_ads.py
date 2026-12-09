@@ -1,8 +1,10 @@
 import asyncio
+from typing import Sequence
 
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import AdView, ListAdsPort
 from src.application.ports.user_profile import UserProfileService
+from src.domain.entities import AdStatus
 
 
 class ListAds(ListAdsPort):
@@ -15,10 +17,12 @@ class ListAds(ListAdsPort):
         user_id: int | None,
         limit: int,
         offset: int,
+        statuses: Sequence[AdStatus],
     ) -> tuple[list[AdView], int]:
         async with self._uow:
             ads, total = await self._uow.ads.list(
                 user_id=user_id,
+                statuses=statuses,
                 limit=limit,
                 offset=offset,
             )

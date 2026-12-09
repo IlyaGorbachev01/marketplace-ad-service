@@ -24,7 +24,9 @@ async def test_get_ad_internal_returns_active(fake_uow: FakeUnitOfWork) -> None:
     ad = await usecase.execute(created.id)
 
     assert ad.id == created.id
-    assert ad.status == AdStatus.ACTIVE
+    assert ad.status == AdStatus.PENDING
+    assert ad.content_version == 1
+    assert len(ad.content_hash) == 64
 
 
 @pytest.mark.asyncio

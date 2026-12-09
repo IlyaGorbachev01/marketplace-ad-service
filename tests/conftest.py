@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from types import TracebackType
-from typing import Any, List
+from typing import Any, List, Sequence
 
 import pytest
 
@@ -9,6 +9,7 @@ from src.application.ports.outbox import OutboxMessage, OutboxRepository
 from src.application.ports.repositories import AdRepository
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.user_profile import UserInfo, UserProfileService
+from src.domain.content import compute_content_hash
 from src.domain.entities import Ad, AdStatus
 from src.tracing import get_trace_id
 
@@ -36,8 +37,18 @@ class FakeAdRepository(AdRepository):
             price=price,
             category=category,
             city=city,
-            status=AdStatus.ACTIVE,
+            status=AdStatus.PENDING,
             views=0,
+            content_version=1,
+            content_hash=compute_content_hash(
+                title=title,
+                description=description,
+                price=price,
+                category=category,
+                city=city,
+            ),
+            reason=None,
+            moderated_at=None,
             created_at=now,
             updated_at=now,
         )
@@ -48,19 +59,30 @@ class FakeAdRepository(AdRepository):
     async def get_by_id(self, ad_id: int) -> Ad | None:
         return self._ads.get(ad_id)
 
+    async def get_by_id_for_update(self, ad_id: int) -> Ad | None:
+        return self._ads.get(ad_id)
+
     async def list(
         self,
         user_id: int | None,
+        statuses: Sequence[AdStatus],
         limit: int,
         offset: int,
     ) -> tuple[List[Ad], int]:
-        filtered = [ad for ad in self._ads.values() if ad.status == AdStatus.ACTIVE]
+        filtered = [ad for ad in self._ads.values() if ad.status in statuses]
         if user_id is not None:
             filtered = [ad for ad in filtered if ad.user_id == user_id]
 
         filtered.sort(key=lambda a: a.created_at, reverse=True)
 
         return filtered[offset : offset + limit], len(filtered)
+
+    async def list_non_archived_by_user_for_update(self, user_id: int) -> List[Ad]:
+        return [
+            ad
+            for ad in self._ads.values()
+            if ad.user_id == user_id and ad.status != AdStatus.ARCHIVED
+        ]
 
     async def save(self, ad: Ad) -> None:
         self._ads[ad.id] = ad
@@ -93,14 +115,17 @@ class FakeMessageBroker(MessageBroker):
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
         self.headers: list[dict[str, str]] = []
+        self.keys: list[str | None] = []
 
     async def send(
         self,
         payload: dict[str, Any],
         headers: dict[str, str],
+        key: str | None = None,
     ) -> None:
         self.sent.append(payload)
         self.headers.append(headers)
+        self.keys.append(key)
 
 
 class FakeUserProfileService(UserProfileService):

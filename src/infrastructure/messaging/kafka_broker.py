@@ -15,10 +15,12 @@ class KafkaMessageBroker(MessageBroker):
         self,
         payload: dict[str, typing.Any],
         headers: dict[str, str],
+        key: str | None = None,
     ) -> None:
         await self._producer.send_and_wait(
             self._topic,
             payload,
+            key=key.encode("utf-8") if key is not None else None,
             headers=[(key, value.encode("utf-8")) for key, value in headers.items()],
         )
 
