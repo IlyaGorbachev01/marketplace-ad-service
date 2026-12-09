@@ -24,4 +24,8 @@ class AuthServiceUserProfileService(UserProfileService):
         if resp.status_code != 200:
             return None
         data = resp.json()
-        return UserInfo(id=data["user_id"], name=data["name"])
+        return UserInfo(
+            id=data["user_id"],
+            name=data.get("name"),
+            deleted=bool(data.get("deleted")),
+        )

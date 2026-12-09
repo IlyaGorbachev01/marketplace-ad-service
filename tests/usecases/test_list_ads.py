@@ -11,8 +11,8 @@ PUBLIC = (AdStatus.ACTIVE,)
 MY = (AdStatus.PENDING, AdStatus.ACTIVE, AdStatus.BLOCKED)
 
 
-async def _seed(uow: FakeUnitOfWork) -> None:
-    create = CreateAd(uow)
+async def _seed(uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService) -> None:
+    create = CreateAd(uow, fake_user_profile)
     for user_id, title, price, city in (
         (1, "A", 100, "Москва"),
         (1, "B", 300, "Питер"),
@@ -43,7 +43,7 @@ async def test_list_ads_returns_all_active(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    await _seed(fake_uow)
+    await _seed(fake_uow, fake_user_profile)
 
     usecase = ListAds(fake_uow, fake_user_profile)
     views, total = await usecase.execute(
@@ -62,7 +62,7 @@ async def test_list_ads_hides_pending(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    await CreateAd(fake_uow).execute(
+    await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="A",
         description="d",
@@ -87,7 +87,7 @@ async def test_list_ads_pagination(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    await _seed(fake_uow)
+    await _seed(fake_uow, fake_user_profile)
 
     usecase = ListAds(fake_uow, fake_user_profile)
     views, total = await usecase.execute(
@@ -106,7 +106,7 @@ async def test_list_my_ads_filter_by_user(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    await _seed(fake_uow)
+    await _seed(fake_uow, fake_user_profile)
 
     usecase = ListAds(fake_uow, fake_user_profile)
     views, total = await usecase.execute(

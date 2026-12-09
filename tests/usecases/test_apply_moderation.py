@@ -6,12 +6,15 @@ from src.application.usecases.apply_moderation import ApplyModeration
 from src.application.usecases.archive_user_ads import ArchiveUserAds
 from src.application.usecases.create_ad import CreateAd
 from src.domain.entities import AdStatus, ModerationApplyResult, ModerationDecision
-from tests.conftest import FakeUnitOfWork
+from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
 @pytest.mark.asyncio
-async def test_apply_moderation_blocks_pending_ad(fake_uow: FakeUnitOfWork) -> None:
-    ad = await CreateAd(fake_uow).execute(
+async def test_apply_moderation_blocks_pending_ad(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -48,8 +51,9 @@ async def test_apply_moderation_blocks_pending_ad(fake_uow: FakeUnitOfWork) -> N
 @pytest.mark.asyncio
 async def test_apply_moderation_stale_version_conflicts(
     fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad = await CreateAd(fake_uow).execute(
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -76,8 +80,9 @@ async def test_apply_moderation_stale_version_conflicts(
 @pytest.mark.asyncio
 async def test_apply_moderation_idempotent_for_blocked(
     fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad = await CreateAd(fake_uow).execute(
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -128,17 +133,18 @@ def test_message_key_derives_ad_id() -> None:
 @pytest.mark.asyncio
 async def test_archive_user_ads(
     fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad = await CreateAd(fake_uow).execute(
-        user_id=7,
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
+        user_id=1,
         title="T",
         description="d",
         price=100,
         category="c",
         city="x",
     )
-    ad2 = await CreateAd(fake_uow).execute(
-        user_id=7,
+    ad2 = await CreateAd(fake_uow, fake_user_profile).execute(
+        user_id=1,
         title="T2",
         description="d",
         price=100,
@@ -146,7 +152,7 @@ async def test_archive_user_ads(
         city="x",
     )
 
-    archived = await ArchiveUserAds(fake_uow).execute(7)
+    archived = await ArchiveUserAds(fake_uow).execute(1)
 
     assert archived == 2
     archived_ad = await fake_uow.ads.get_by_id(ad.id)

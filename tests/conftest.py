@@ -131,10 +131,13 @@ class FakeMessageBroker(MessageBroker):
 class FakeUserProfileService(UserProfileService):
     def __init__(self, names: dict[int, str] | None = None) -> None:
         self.names: dict[int, str] = names or {}
+        self.deleted: set[int] = set()
         self.calls: list[int] = []
 
     async def user(self, user_id: int) -> UserInfo | None:
         self.calls.append(user_id)
+        if user_id in self.deleted:
+            return UserInfo(id=user_id, name=None, deleted=True)
         name = self.names.get(user_id)
         if name is None:
             return None

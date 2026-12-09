@@ -4,12 +4,15 @@ from src.application.exceptions import AdNotFoundError, ForbiddenError
 from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.delete_ad import DeleteAd
 from src.domain.entities import AdStatus
-from tests.conftest import FakeUnitOfWork
+from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
 @pytest.mark.asyncio
-async def test_delete_ad_by_author(fake_uow: FakeUnitOfWork) -> None:
-    create = CreateAd(fake_uow)
+async def test_delete_ad_by_author(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    create = CreateAd(fake_uow, fake_user_profile)
     created = await create.execute(
         user_id=1,
         title="T",
@@ -19,7 +22,7 @@ async def test_delete_ad_by_author(fake_uow: FakeUnitOfWork) -> None:
         city="x",
     )
 
-    delete = DeleteAd(fake_uow)
+    delete = DeleteAd(fake_uow, fake_user_profile)
     await delete.execute(ad_id=created.id, user_id=1)
 
     archived = await fake_uow.ads.get_by_id(created.id)
@@ -35,8 +38,11 @@ async def test_delete_ad_by_author(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_delete_ad_already_archived(fake_uow: FakeUnitOfWork) -> None:
-    create = CreateAd(fake_uow)
+async def test_delete_ad_already_archived(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    create = CreateAd(fake_uow, fake_user_profile)
     created = await create.execute(
         user_id=1,
         title="T",
@@ -46,7 +52,7 @@ async def test_delete_ad_already_archived(fake_uow: FakeUnitOfWork) -> None:
         city="x",
     )
 
-    delete = DeleteAd(fake_uow)
+    delete = DeleteAd(fake_uow, fake_user_profile)
     await delete.execute(ad_id=created.id, user_id=1)
 
     with pytest.raises(AdNotFoundError):
@@ -59,16 +65,22 @@ async def test_delete_ad_already_archived(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_delete_ad_not_found(fake_uow: FakeUnitOfWork) -> None:
-    delete = DeleteAd(fake_uow)
+async def test_delete_ad_not_found(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    delete = DeleteAd(fake_uow, fake_user_profile)
 
     with pytest.raises(AdNotFoundError):
         await delete.execute(ad_id=999, user_id=1)
 
 
 @pytest.mark.asyncio
-async def test_delete_ad_by_other_user_forbidden(fake_uow: FakeUnitOfWork) -> None:
-    create = CreateAd(fake_uow)
+async def test_delete_ad_by_other_user_forbidden(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    create = CreateAd(fake_uow, fake_user_profile)
     created = await create.execute(
         user_id=1,
         title="T",
@@ -78,7 +90,7 @@ async def test_delete_ad_by_other_user_forbidden(fake_uow: FakeUnitOfWork) -> No
         city="x",
     )
 
-    delete = DeleteAd(fake_uow)
+    delete = DeleteAd(fake_uow, fake_user_profile)
 
     with pytest.raises(ForbiddenError):
         await delete.execute(ad_id=created.id, user_id=2)

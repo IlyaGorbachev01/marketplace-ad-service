@@ -2,12 +2,15 @@ import pytest
 
 from src.application.usecases.create_ad import CreateAd
 from src.domain.entities import AdStatus
-from tests.conftest import FakeUnitOfWork
+from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
 @pytest.mark.asyncio
-async def test_create_ad_persists_and_writes_outbox(fake_uow: FakeUnitOfWork) -> None:
-    usecase = CreateAd(fake_uow)
+async def test_create_ad_persists_and_writes_outbox(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    usecase = CreateAd(fake_uow, fake_user_profile)
 
     ad = await usecase.execute(
         user_id=1,

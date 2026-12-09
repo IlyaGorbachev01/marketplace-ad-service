@@ -114,20 +114,23 @@ UserProfileServiceDep = Annotated[UserProfileService, Depends(get_user_profile_s
 
 def get_create_ad(
     uow: UowDep,
+    user_profile: UserProfileServiceDep,
 ) -> CreateAdPort:
-    return CreateAd(uow)
+    return CreateAd(uow, user_profile)
 
 
 def get_update_ad(
     uow: UowDep,
+    user_profile: UserProfileServiceDep,
 ) -> UpdateAdPort:
-    return UpdateAd(uow)
+    return UpdateAd(uow, user_profile)
 
 
 def get_delete_ad(
     uow: UowDep,
+    user_profile: UserProfileServiceDep,
 ) -> DeleteAdPort:
-    return DeleteAd(uow)
+    return DeleteAd(uow, user_profile)
 
 
 def get_get_ad(
@@ -168,9 +171,18 @@ def get_archive_user_ads(
     return ArchiveUserAds(uow)
 
 
-CreateAdDep = Annotated[CreateAdPort, Depends(get_create_ad)]
-UpdateAdDep = Annotated[UpdateAdPort, Depends(get_update_ad)]
-DeleteAdDep = Annotated[DeleteAdPort, Depends(get_delete_ad)]
+CreateAdDep = Annotated[
+    CreateAdPort,
+    Depends(get_create_ad),
+]
+UpdateAdDep = Annotated[
+    UpdateAdPort,
+    Depends(get_update_ad),
+]
+DeleteAdDep = Annotated[
+    DeleteAdPort,
+    Depends(get_delete_ad),
+]
 GetAdDep = Annotated[GetAdPort, Depends(get_get_ad)]
 GetAdInternalDep = Annotated[GetAdInternalPort, Depends(get_get_ad_internal)]
 IncrementAdViewsDep = Annotated[IncrementAdViewsPort, Depends(get_increment_ad_views)]

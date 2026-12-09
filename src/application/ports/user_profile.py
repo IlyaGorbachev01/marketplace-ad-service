@@ -6,6 +6,7 @@ from dataclasses import dataclass
 class UserInfo:
     id: int
     name: str
+    deleted: bool = False
 
 
 class UserProfileService(ABC):

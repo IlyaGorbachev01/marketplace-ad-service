@@ -10,8 +10,10 @@ from src.domain.entities import ModerationDecision
 from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
-async def _create(uow: FakeUnitOfWork) -> int:
-    ad = await CreateAd(uow).execute(
+async def _create(
+    uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService
+) -> int:
+    ad = await CreateAd(uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -42,7 +44,7 @@ async def test_get_active_ad_increments_views_for_visitor(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow)
+    ad_id = await _create(fake_uow, fake_user_profile)
     await _activate(fake_uow, ad_id)
 
     get = GetAd(fake_uow, fake_user_profile)
@@ -59,7 +61,7 @@ async def test_get_active_ad_does_not_increment_owner_views(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow)
+    ad_id = await _create(fake_uow, fake_user_profile)
     await _activate(fake_uow, ad_id)
 
     view = await GetAd(fake_uow, fake_user_profile).execute(ad_id, viewer_id=1)
@@ -72,7 +74,7 @@ async def test_pending_ad_is_visible_only_to_owner(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow)
+    ad_id = await _create(fake_uow, fake_user_profile)
     get = GetAd(fake_uow, fake_user_profile)
 
     with pytest.raises(AdNotFoundError):
@@ -90,8 +92,8 @@ async def test_archived_ad_is_hidden_from_owner(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow)
-    await DeleteAd(fake_uow).execute(ad_id=ad_id, user_id=1)
+    ad_id = await _create(fake_uow, fake_user_profile)
+    await DeleteAd(fake_uow, fake_user_profile).execute(ad_id=ad_id, user_id=1)
 
     with pytest.raises(AdNotFoundError):
         await GetAd(fake_uow, fake_user_profile).execute(ad_id, viewer_id=1)

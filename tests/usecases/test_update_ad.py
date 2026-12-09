@@ -4,11 +4,13 @@ from src.application.exceptions import AdNotFoundError, ForbiddenError
 from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.update_ad import UpdateAd
 from src.domain.entities import AdStatus
-from tests.conftest import FakeUnitOfWork
+from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
-async def _create(uow: FakeUnitOfWork) -> int:
-    ad = await CreateAd(uow).execute(
+async def _create(
+    uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService
+) -> int:
+    ad = await CreateAd(uow, fake_user_profile).execute(
         user_id=1,
         title="Old",
         description="d",
@@ -20,10 +22,12 @@ async def _create(uow: FakeUnitOfWork) -> int:
 
 
 @pytest.mark.asyncio
-async def test_update_ad_by_author_bumps_version(fake_uow: FakeUnitOfWork) -> None:
-    ad_id = await _create(fake_uow)
+async def test_update_ad_by_author_bumps_version(
+    fake_uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService
+) -> None:
+    ad_id = await _create(fake_uow, fake_user_profile)
 
-    update = UpdateAd(fake_uow)
+    update = UpdateAd(fake_uow, fake_user_profile)
     updated = await update.execute(
         ad_id=ad_id,
         user_id=1,
@@ -52,13 +56,14 @@ async def test_update_ad_by_author_bumps_version(fake_uow: FakeUnitOfWork) -> No
 @pytest.mark.asyncio
 async def test_update_without_content_changes_keeps_version(
     fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow)
+    ad_id = await _create(fake_uow, fake_user_profile)
     before = await fake_uow.ads.get_by_id(ad_id)
     assert before is not None
     fake_uow.committed = False
 
-    update = UpdateAd(fake_uow)
+    update = UpdateAd(fake_uow, fake_user_profile)
     updated = await update.execute(
         ad_id=ad_id,
         user_id=1,
@@ -77,8 +82,10 @@ async def test_update_without_content_changes_keeps_version(
 
 
 @pytest.mark.asyncio
-async def test_update_ad_not_found(fake_uow: FakeUnitOfWork) -> None:
-    update = UpdateAd(fake_uow)
+async def test_update_ad_not_found(
+    fake_uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService
+) -> None:
+    update = UpdateAd(fake_uow, fake_user_profile)
 
     with pytest.raises(AdNotFoundError):
         await update.execute(
@@ -93,10 +100,12 @@ async def test_update_ad_not_found(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_update_ad_by_other_user_forbidden(fake_uow: FakeUnitOfWork) -> None:
-    ad_id = await _create(fake_uow)
+async def test_update_ad_by_other_user_forbidden(
+    fake_uow: FakeUnitOfWork, fake_user_profile: FakeUserProfileService
+) -> None:
+    ad_id = await _create(fake_uow, fake_user_profile)
 
-    update = UpdateAd(fake_uow)
+    update = UpdateAd(fake_uow, fake_user_profile)
 
     with pytest.raises(ForbiddenError):
         await update.execute(

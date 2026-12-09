@@ -7,11 +7,14 @@ from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.delete_ad import DeleteAd
 from src.application.usecases.increment_ad_views import IncrementAdViews
 from src.domain.entities import ModerationDecision
-from tests.conftest import FakeUnitOfWork
+from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
-async def _create_active_ad(fake_uow: FakeUnitOfWork) -> int:
-    ad = await CreateAd(fake_uow).execute(
+async def _create_active_ad(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> int:
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -33,8 +36,11 @@ async def _create_active_ad(fake_uow: FakeUnitOfWork) -> int:
 
 
 @pytest.mark.asyncio
-async def test_increment_ad_views(fake_uow: FakeUnitOfWork) -> None:
-    ad_id = await _create_active_ad(fake_uow)
+async def test_increment_ad_views(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    ad_id = await _create_active_ad(fake_uow, fake_user_profile)
     usecase = IncrementAdViews(fake_uow)
 
     ad = await usecase.execute(ad_id)
@@ -47,7 +53,10 @@ async def test_increment_ad_views(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_increment_ad_views_not_found(fake_uow: FakeUnitOfWork) -> None:
+async def test_increment_ad_views_not_found(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
     fake_uow.committed = False
     usecase = IncrementAdViews(fake_uow)
 
@@ -58,8 +67,11 @@ async def test_increment_ad_views_not_found(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_increment_ad_views_pending(fake_uow: FakeUnitOfWork) -> None:
-    ad = await CreateAd(fake_uow).execute(
+async def test_increment_ad_views_pending(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    ad = await CreateAd(fake_uow, fake_user_profile).execute(
         user_id=1,
         title="T",
         description="d",
@@ -76,9 +88,12 @@ async def test_increment_ad_views_pending(fake_uow: FakeUnitOfWork) -> None:
 
 
 @pytest.mark.asyncio
-async def test_increment_ad_views_archived(fake_uow: FakeUnitOfWork) -> None:
-    ad_id = await _create_active_ad(fake_uow)
-    await DeleteAd(fake_uow).execute(ad_id=ad_id, user_id=1)
+async def test_increment_ad_views_archived(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    ad_id = await _create_active_ad(fake_uow, fake_user_profile)
+    await DeleteAd(fake_uow, fake_user_profile).execute(ad_id=ad_id, user_id=1)
     fake_uow.committed = False
 
     usecase = IncrementAdViews(fake_uow)
