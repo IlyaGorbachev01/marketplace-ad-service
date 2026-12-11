@@ -29,6 +29,8 @@ _test_settings = Settings(
     jwt_algorithm=JWT_ALGORITHM,
     kafka_bootstrap_servers="localhost:9092",
     kafka_topic_ads="ads",
+    moderation_wait_seconds=0,
+    moderation_poll_seconds=0,
 )
 
 

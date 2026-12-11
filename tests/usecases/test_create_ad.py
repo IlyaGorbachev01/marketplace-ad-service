@@ -1,3 +1,6 @@
+import asyncio
+from dataclasses import replace
+
 import pytest
 
 from src.application.usecases.create_ad import CreateAd
@@ -39,3 +42,35 @@ async def test_create_ad_persists_and_writes_outbox(
     assert message.payload["content_hash"] == ad.content_hash
     assert message.payload["status"] == "pending"
     assert message.payload["event_id"]
+
+
+@pytest.mark.asyncio
+async def test_create_ad_waits_for_moderation_result(
+    fake_uow: FakeUnitOfWork,
+    fake_user_profile: FakeUserProfileService,
+) -> None:
+    async def activate() -> None:
+        await asyncio.sleep(0.05)
+        current = await fake_uow.ads.get_by_id(1)
+        assert current is not None
+        await fake_uow.ads.save(replace(current, status=AdStatus.ACTIVE))
+
+    task = asyncio.create_task(activate())
+    usecase = CreateAd(
+        fake_uow,
+        fake_user_profile,
+        wait_seconds=1.0,
+        poll_seconds=0.01,
+    )
+
+    ad = await usecase.execute(
+        user_id=1,
+        title="MacBook Pro",
+        description="16 inch",
+        price=120000,
+        category="Электроника",
+        city="Москва",
+    )
+    await task
+
+    assert ad.status == AdStatus.ACTIVE

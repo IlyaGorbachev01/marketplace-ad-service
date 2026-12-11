@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     kafka_brokers: str = "kafka.kafka.svc.cl"
     metrics_enabled: bool = True
     metrics_port: int = 9100
+    moderation_wait_seconds: float = 6.0
+    moderation_poll_seconds: float = 0.25
 
     @property
     def database_url(self) -> str:

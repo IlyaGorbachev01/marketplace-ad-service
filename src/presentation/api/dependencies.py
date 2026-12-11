@@ -115,15 +115,27 @@ UserProfileServiceDep = Annotated[UserProfileService, Depends(get_user_profile_s
 def get_create_ad(
     uow: UowDep,
     user_profile: UserProfileServiceDep,
+    settings: SettingsDep,
 ) -> CreateAdPort:
-    return CreateAd(uow, user_profile)
+    return CreateAd(
+        uow,
+        user_profile,
+        wait_seconds=settings.moderation_wait_seconds,
+        poll_seconds=settings.moderation_poll_seconds,
+    )
 
 
 def get_update_ad(
     uow: UowDep,
     user_profile: UserProfileServiceDep,
+    settings: SettingsDep,
 ) -> UpdateAdPort:
-    return UpdateAd(uow, user_profile)
+    return UpdateAd(
+        uow,
+        user_profile,
+        wait_seconds=settings.moderation_wait_seconds,
+        poll_seconds=settings.moderation_poll_seconds,
+    )
 
 
 def get_delete_ad(

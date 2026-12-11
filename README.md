@@ -47,6 +47,8 @@ make outbox-relay
 | `JWT_ALGORITHM`             | `HS256`                                                        | Алгоритм подписи                |
 | `KAFKA_BOOTSTRAP_SERVERS`   | `localhost:9092`                                               | Kafka-брокеры                   |
 | `KAFKA_TOPIC_ADS`           | `ads`                                                          | Топик для событий объявлений    |
+| `MODERATION_WAIT_SECONDS`   | `6`                                                            | Ожидание модерации в POST/PUT   |
+| `MODERATION_POLL_SECONDS`   | `0.25`                                                         | Интервал опроса статуса         |
 | `METRICS_ENABLED`           | `true`                                                         | Экспонирование метрик           |
 | `METRICS_PORT`              | `9100`                                                         | Порт метрик outbox relay        |
 
@@ -57,6 +59,11 @@ Outbox relay отдаёт их на `METRICS_PORT`, API — на `GET /metrics`.
 ## API
 
 ### Публичные эндпоинты (`/ads`)
+
+Создание и содержательное редактирование ждут результат асинхронной модерации
+до `MODERATION_WAIT_SECONDS`. Если проверка успела завершиться, ответ содержит
+`active` или `blocked`; иначе возвращается `pending`, и worker завершит проверку
+позже. Статусы не подменяются: `pending` никогда не возвращается как `active`.
 
 | Метод    | Путь         | Описание                          | Auth   |
 |----------|--------------|-----------------------------------|--------|

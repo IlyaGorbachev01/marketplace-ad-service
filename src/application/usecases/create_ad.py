@@ -3,6 +3,7 @@ from src.application.exceptions import ForbiddenError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import CreateAdPort
 from src.application.ports.user_profile import UserProfileService
+from src.application.services.moderation_wait import wait_for_moderation
 from src.domain.entities import Ad
 
 
@@ -11,9 +12,14 @@ class CreateAd(CreateAdPort):
         self,
         uow: UnitOfWork,
         user_profile: UserProfileService,
+        *,
+        wait_seconds: float = 0.0,
+        poll_seconds: float = 0.25,
     ) -> None:
         self._uow = uow
         self._user_profile = user_profile
+        self._wait_seconds = wait_seconds
+        self._poll_seconds = poll_seconds
 
     async def execute(
         self,
@@ -39,4 +45,10 @@ class CreateAd(CreateAdPort):
             )
             await self._uow.outbox.add("ad.created", ad_event_payload(ad))
             await self._uow.commit()
-        return ad
+        moderated = await wait_for_moderation(
+            self._uow,
+            ad.id,
+            wait_seconds=self._wait_seconds,
+            poll_seconds=self._poll_seconds,
+        )
+        return moderated or ad
