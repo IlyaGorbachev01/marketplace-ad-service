@@ -108,7 +108,7 @@ def test_edit_updates_fields_and_bumps_content_version() -> None:
         category="c2",
         city="x2",
     )
-    assert ad.status == AdStatus.PENDING
+    assert ad.status == AdStatus.ACTIVE
     assert ad.reason is None
     assert ad.moderated_at is None
     assert ad.updated_at >= before
@@ -127,11 +127,11 @@ def test_edit_without_changes_keeps_version_and_status() -> None:
     assert ad.updated_at == before
 
 
-def test_edit_blocked_ad_returns_it_to_pending() -> None:
+def test_edit_blocked_ad_returns_it_to_active() -> None:
     ad = _make_ad(status=AdStatus.BLOCKED, reason="мошенничество")
     ad.edit(**{**CONTENT, "price": 101})
 
-    assert ad.status == AdStatus.PENDING
+    assert ad.status == AdStatus.ACTIVE
     assert ad.reason is None
     assert ad.content_version == 2
 

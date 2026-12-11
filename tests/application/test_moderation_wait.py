@@ -8,7 +8,7 @@ from tests.conftest import FakeAdRepository, FakeUnitOfWork
 
 
 async def _create_pending(repo: FakeAdRepository):
-    return await repo.create(
+    ad = await repo.create(
         user_id=1,
         title="Pending",
         description="d",
@@ -16,6 +16,9 @@ async def _create_pending(repo: FakeAdRepository):
         category="c",
         city="x",
     )
+    pending = replace(ad, status=AdStatus.PENDING)
+    await repo.save(pending)
+    return pending
 
 
 async def test_wait_returns_status_after_moderation(

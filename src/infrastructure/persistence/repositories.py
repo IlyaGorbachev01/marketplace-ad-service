@@ -29,7 +29,7 @@ class SQLAlchemyAdRepository(AdRepository):
             price=price,
             category=category,
             city=city,
-            status=AdStatus.PENDING.value,
+            status=AdStatus.ACTIVE.value,
             views=0,
             content_version=1,
             content_hash=compute_content_hash(

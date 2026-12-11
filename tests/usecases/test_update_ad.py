@@ -42,7 +42,7 @@ async def test_update_ad_by_author_bumps_version(
     assert updated.price == 200
     assert updated.description == "d"
     assert updated.content_version == 2
-    assert updated.status == AdStatus.PENDING
+    assert updated.status == AdStatus.ACTIVE
 
     update_events = [
         m for m in fake_uow.outbox.messages if m.event_type == "ad.updated"

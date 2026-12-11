@@ -101,7 +101,7 @@ class Ad:
         self.city = city
         self.content_version += 1
         self.content_hash = new_hash
-        self.status = AdStatus.PENDING
+        self.status = AdStatus.ACTIVE
         self.reason = None
         self.moderated_at = None
         self.updated_at = datetime.now(UTC)

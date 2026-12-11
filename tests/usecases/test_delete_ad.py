@@ -97,5 +97,5 @@ async def test_delete_ad_by_other_user_forbidden(
 
     still_active = await fake_uow.ads.get_by_id(created.id)
     assert still_active is not None
-    assert still_active.status == AdStatus.PENDING
+    assert still_active.status == AdStatus.ACTIVE
     assert all(m.event_type != "ad.deleted" for m in fake_uow.outbox.messages)

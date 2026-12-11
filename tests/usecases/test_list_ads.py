@@ -5,7 +5,11 @@ from src.application.usecases.apply_moderation import ApplyModeration
 from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.list_ads import ListAds
 from src.domain.entities import AdStatus, ModerationDecision
-from tests.conftest import FakeUnitOfWork, FakeUserProfileService
+from tests.conftest import (
+    FakeAdRepository,
+    FakeUnitOfWork,
+    FakeUserProfileService,
+)
 
 PUBLIC = (AdStatus.ACTIVE,)
 MY = (AdStatus.PENDING, AdStatus.ACTIVE, AdStatus.BLOCKED)
@@ -59,10 +63,10 @@ async def test_list_ads_returns_all_active(
 
 @pytest.mark.asyncio
 async def test_list_ads_hides_pending(
-    fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    await CreateAd(fake_uow, fake_user_profile).execute(
+    uow = FakeUnitOfWork(FakeAdRepository(create_status=AdStatus.PENDING))
+    await CreateAd(uow, fake_user_profile).execute(
         user_id=1,
         title="A",
         description="d",
@@ -71,7 +75,7 @@ async def test_list_ads_hides_pending(
         city="x",
     )
 
-    views, total = await ListAds(fake_uow, fake_user_profile).execute(
+    views, total = await ListAds(uow, fake_user_profile).execute(
         user_id=None,
         limit=20,
         offset=0,

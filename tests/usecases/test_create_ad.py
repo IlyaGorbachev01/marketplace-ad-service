@@ -5,7 +5,11 @@ import pytest
 
 from src.application.usecases.create_ad import CreateAd
 from src.domain.entities import AdStatus
-from tests.conftest import FakeUnitOfWork, FakeUserProfileService
+from tests.conftest import (
+    FakeAdRepository,
+    FakeUnitOfWork,
+    FakeUserProfileService,
+)
 
 
 @pytest.mark.asyncio
@@ -26,7 +30,7 @@ async def test_create_ad_persists_and_writes_outbox(
 
     assert ad.id == 1
     assert ad.user_id == 1
-    assert ad.status == AdStatus.PENDING
+    assert ad.status == AdStatus.ACTIVE
     assert ad.content_version == 1
     assert ad.reason is None
     assert ad.moderated_at is None
@@ -40,15 +44,16 @@ async def test_create_ad_persists_and_writes_outbox(
     assert message.payload["user_id"] == 1
     assert message.payload["content_version"] == 1
     assert message.payload["content_hash"] == ad.content_hash
-    assert message.payload["status"] == "pending"
+    assert message.payload["status"] == "active"
     assert message.payload["event_id"]
 
 
 @pytest.mark.asyncio
 async def test_create_ad_waits_for_moderation_result(
-    fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
+    fake_uow = FakeUnitOfWork(FakeAdRepository(create_status=AdStatus.PENDING))
+
     async def activate() -> None:
         await asyncio.sleep(0.05)
         current = await fake_uow.ads.get_by_id(1)

@@ -15,9 +15,10 @@ from src.tracing import get_trace_id
 
 
 class FakeAdRepository(AdRepository):
-    def __init__(self) -> None:
+    def __init__(self, create_status: AdStatus = AdStatus.ACTIVE) -> None:
         self._ads: dict[int, Ad] = {}
         self._next_id = 1
+        self._create_status = create_status
 
     async def create(
         self,
@@ -37,7 +38,7 @@ class FakeAdRepository(AdRepository):
             price=price,
             category=category,
             city=city,
-            status=AdStatus.PENDING,
+            status=self._create_status,
             views=0,
             content_version=1,
             content_hash=compute_content_hash(

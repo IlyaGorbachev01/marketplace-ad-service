@@ -42,7 +42,7 @@ async def _moderate(
     return resp
 
 
-async def test_internal_get_returns_pending(
+async def test_internal_get_returns_active(
     client: AsyncClient, auth_headers: dict[str, str]
 ) -> None:
     created = await _create_ad(client, auth_headers)
@@ -51,7 +51,7 @@ async def test_internal_get_returns_pending(
     assert resp.status_code == 200
     data = resp.json()
     assert data["id"] == created["id"]
-    assert data["status"] == "pending"
+    assert data["status"] == "active"
     assert data["content_version"] == 1
     assert len(data["content_hash"]) == 64
     assert data["reason"] is None
@@ -81,7 +81,7 @@ async def test_moderation_blocked_requires_reason(
     assert resp.status_code == 422
 
 
-async def test_moderation_blocks_pending_ad(
+async def test_moderation_blocks_active_ad(
     client: AsyncClient, auth_headers: dict[str, str]
 ) -> None:
     created = await _create_ad(client, auth_headers)

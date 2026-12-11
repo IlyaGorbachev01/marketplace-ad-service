@@ -10,7 +10,7 @@ from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 
 
 @pytest.mark.asyncio
-async def test_apply_moderation_blocks_pending_ad(
+async def test_apply_moderation_blocks_active_ad(
     fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:

@@ -27,7 +27,7 @@ async def test_get_ad_internal_returns_active(
     ad = await usecase.execute(created.id)
 
     assert ad.id == created.id
-    assert ad.status == AdStatus.PENDING
+    assert ad.status == AdStatus.ACTIVE
     assert ad.content_version == 1
     assert len(ad.content_hash) == 64
 

@@ -6,8 +6,12 @@ from src.application.usecases.apply_moderation import ApplyModeration
 from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.delete_ad import DeleteAd
 from src.application.usecases.get_ad import GetAd
-from src.domain.entities import ModerationDecision
-from tests.conftest import FakeUnitOfWork, FakeUserProfileService
+from src.domain.entities import AdStatus, ModerationDecision
+from tests.conftest import (
+    FakeAdRepository,
+    FakeUnitOfWork,
+    FakeUserProfileService,
+)
 
 
 async def _create(
@@ -71,11 +75,11 @@ async def test_get_active_ad_does_not_increment_owner_views(
 
 @pytest.mark.asyncio
 async def test_pending_ad_is_visible_only_to_owner(
-    fake_uow: FakeUnitOfWork,
     fake_user_profile: FakeUserProfileService,
 ) -> None:
-    ad_id = await _create(fake_uow, fake_user_profile)
-    get = GetAd(fake_uow, fake_user_profile)
+    uow = FakeUnitOfWork(FakeAdRepository(create_status=AdStatus.PENDING))
+    ad_id = await _create(uow, fake_user_profile)
+    get = GetAd(uow, fake_user_profile)
 
     with pytest.raises(AdNotFoundError):
         await get.execute(ad_id)
