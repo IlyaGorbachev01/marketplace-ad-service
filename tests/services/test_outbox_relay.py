@@ -5,6 +5,7 @@ import pytest
 
 from src.application.ports.message_broker import MessageBroker
 from src.application.services.outbox_relay import OutboxRelay
+from src.metrics import build_metrics
 from src.tracing import TRACE_HEADER, trace_scope
 from tests.conftest import FakeMessageBroker, FakeUnitOfWork
 
@@ -107,3 +108,38 @@ async def test_relay_rolls_back_and_leaves_messages_on_broker_failure(
     assert not fake_uow.committed
     assert fake_uow.rolled_back
     assert len(fake_uow.outbox.messages) == 1
+
+
+@pytest.mark.asyncio
+async def test_relay_reports_publish_metrics(
+    fake_uow: FakeUnitOfWork, fake_broker: FakeMessageBroker
+) -> None:
+    metrics = build_metrics()
+    await fake_uow.outbox.add("ad.created", {"ad_id": 1})
+    relay = OutboxRelay(
+        uow_factory=lambda: fake_uow,
+        broker=fake_broker,
+        metrics=metrics,
+    )
+
+    await relay._process_batch()
+
+    assert metrics.outbox_published.value() == 1
+    assert metrics.outbox_publish_errors.value() == 0
+    assert "ad_outbox_published_total 1" in metrics.registry.render()
+
+
+@pytest.mark.asyncio
+async def test_relay_reports_broker_error_metric(fake_uow: FakeUnitOfWork) -> None:
+    metrics = build_metrics()
+    await fake_uow.outbox.add("ad.created", {"ad_id": 1})
+    relay = OutboxRelay(
+        uow_factory=lambda: fake_uow,
+        broker=RaisingBroker(),
+        metrics=metrics,
+    )
+
+    with pytest.raises(RuntimeError):
+        await relay._process_batch()
+
+    assert metrics.outbox_publish_errors.value() == 1

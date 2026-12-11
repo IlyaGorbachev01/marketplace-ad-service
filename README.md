@@ -47,6 +47,12 @@ make outbox-relay
 | `JWT_ALGORITHM`             | `HS256`                                                        | Алгоритм подписи                |
 | `KAFKA_BOOTSTRAP_SERVERS`   | `localhost:9092`                                               | Kafka-брокеры                   |
 | `KAFKA_TOPIC_ADS`           | `ads`                                                          | Топик для событий объявлений    |
+| `METRICS_ENABLED`           | `true`                                                         | Экспонирование метрик           |
+| `METRICS_PORT`              | `9100`                                                         | Порт метрик outbox relay        |
+
+Метрики публикации outbox: `ad_outbox_published_total`,
+`ad_outbox_publish_errors_total`, `ad_outbox_batch_errors_total`.
+Outbox relay отдаёт их на `METRICS_PORT`, API — на `GET /metrics`.
 
 ## API
 

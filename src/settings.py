@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     kafka_topic_ads: str = "ads"
     auth_service_url: str = "http://localhost:8000"
     kafka_brokers: str = "kafka.kafka.svc.cl"
+    metrics_enabled: bool = True
+    metrics_port: int = 9100
 
     @property
     def database_url(self) -> str:

@@ -63,6 +63,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
       AUTH_SERVICE_URL: http://auth-service:8000
       JWT_SECRET: ${JWT_SECRET:-change-me}
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      METRICS_PORT: ${METRICS_PORT:-9100}
       PORT: "8002"
     depends_on:
       ad-postgres:
@@ -85,6 +87,10 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_USERNAME: postgres
       KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      METRICS_PORT: ${METRICS_PORT:-9100}
+    expose:
+      - "9100"
     depends_on:
       ad-postgres:
         condition: service_healthy
